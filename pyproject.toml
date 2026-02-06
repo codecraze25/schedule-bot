@@ -1,0 +1,31 @@
+[project]
+name = "auto-scheduling"
+version = "0.1.0"
+description = "Auto-scheduling bot that connects Gmail, LLM analysis, and Google Calendar"
+requires-python = ">=3.11"
+dependencies = [
+    # Google APIs
+    "google-api-python-client>=2.114.0",
+    "google-auth-httplib2>=0.2.0",
+    "google-auth-oauthlib>=1.2.0",
+    # FastAPI + server
+    "fastapi>=0.115.6",
+    "uvicorn[standard]>=0.34.0",
+    "jinja2>=3.1.4",
+    # Database
+    "sqlalchemy>=2.0.36",
+    "psycopg2-binary>=2.9.10",
+    # Scheduling
+    "apscheduler>=3.10.4",
+    # LLM (Agno + OpenAI)
+    "agno>=1.4.5",
+    "openai>=1.61.1",
+    # Utilities
+    "python-dotenv>=1.0.1",
+    "httpx>=0.28.1",
+    "itsdangerous>=2.2.0",
+    "alembic>=1.18.3",
+]
+
+[dependency-groups]
+dev = []

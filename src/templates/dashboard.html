@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Auto-Scheduling Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-gray-200 shadow-sm">
+    <div class="max-w-5xl mx-auto px-6 py-5 flex items-center justify-between">
+      <div>
+        <h1 class="text-2xl font-bold text-gray-900">Auto-Scheduling</h1>
+        <p class="text-sm text-gray-500 mt-0.5">Gmail &rarr; Google Calendar meeting scheduler</p>
+      </div>
+      <a
+        href="{{ base_url }}/auth/google"
+        target="_blank"
+        class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow hover:bg-blue-700 transition"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+        </svg>
+        Connect Account
+      </a>
+    </div>
+  </header>
+
+  <!-- Main content -->
+  <main class="max-w-5xl mx-auto px-6 py-8">
+
+    {% if connections %}
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+      <table class="w-full text-left">
+        <thead>
+          <tr class="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+            <th class="px-6 py-3">User</th>
+            <th class="px-6 py-3">Email</th>
+            <th class="px-6 py-3">Timezone</th>
+            <th class="px-6 py-3">Connected</th>
+            <th class="px-6 py-3">Last Checked</th>
+            <th class="px-6 py-3 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100" id="conn-body">
+          {% for conn in connections %}
+          <tr id="row-{{ conn.id }}" class="hover:bg-gray-50 transition">
+            <td class="px-6 py-4">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-sm">
+                  {{ conn.display_name[0] | upper if conn.display_name else '?' }}
+                </div>
+                <span class="font-medium text-gray-900">{{ conn.display_name or '—' }}</span>
+              </div>
+            </td>
+            <td class="px-6 py-4 text-gray-600 text-sm">{{ conn.email }}</td>
+            <td class="px-6 py-4 text-gray-600 text-sm">{{ conn.timezone }}</td>
+            <td class="px-6 py-4 text-gray-500 text-sm">
+              {{ conn.created_at.strftime('%b %d, %Y %H:%M') if conn.created_at else '—' }}
+            </td>
+            <td class="px-6 py-4 text-gray-500 text-sm">
+              {{ conn.last_checked_at.strftime('%b %d, %Y %H:%M') if conn.last_checked_at else 'Never' }}
+            </td>
+            <td class="px-6 py-4 text-right">
+              <button
+                onclick="disconnect({{ conn.id }})"
+                class="text-sm text-red-600 hover:text-red-800 font-medium transition"
+              >
+                Disconnect
+              </button>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <!-- Empty state -->
+    <div class="text-center py-20">
+      <svg class="mx-auto h-16 w-16 text-gray-300" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round"
+          d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" />
+      </svg>
+      <h2 class="mt-4 text-lg font-semibold text-gray-700">No connected accounts</h2>
+      <p class="mt-1 text-sm text-gray-500">Click <strong>Connect Account</strong> to link a Google account.</p>
+    </div>
+    {% endif %}
+
+    <p class="mt-6 text-xs text-gray-400 text-center">
+      Emails are checked every {{ cron_interval | default(2) }} minutes for each connected account.
+    </p>
+  </main>
+
+  <script>
+    async function disconnect(id) {
+      if (!confirm('Remove this connection? The scheduler job will be stopped.')) return;
+      const resp = await fetch(`/api/connections/${id}`, { method: 'DELETE' });
+      if (resp.ok) {
+        document.getElementById(`row-${id}`)?.remove();
+        // Reload if table is now empty
+        if (!document.querySelector('#conn-body tr')) location.reload();
+      } else {
+        alert('Failed to disconnect. Please try again.');
+      }
+    }
+  </script>
+</body>
+</html>
